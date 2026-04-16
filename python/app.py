@@ -1,11 +1,6 @@
 
 import random
-
-
-def append_to_log(result):
-    """Append the result to a log file for record-keeping."""
-    with open('roll_log.txt', 'a') as log_file:
-        log_file.write(f"{result}\n")
+import unittest
 
 
 class Bins:
@@ -24,25 +19,27 @@ class Bins:
 
 
 class Dice:
-    def roll(self):
-        return random.randint(1, 6)
+    def __init__(self, number_of_dice):
+        self.number_of_dice = number_of_dice
+
+    def toss(self):
+        return [random.randint(1, 6) for _ in range(self.number_of_dice)]
+
+    def toss_and_sum(self):
+        return sum(self.toss())
 
 
 class Simulation:
-    def __init__(self, number_of_dice, number_of_tosses):
-self.min_sum = number_of_dice
-
-        self.number_of_dice = number_of_dice
-        self.number_of_tosses = number_of_tosses
-        self.bins = Bins(number_of_dice, number_of_dice * 6)
+    def __init__(self, numberOfDies, numberOfTosses):
+        self.number_of_dice = numberOfDies
+        self.number_of_tosses = numberOfTosses
+        self.min_sum = numberOfDies
+        self.max_sum = numberOfDies * 6
+        self.dice = Dice(numberOfDies)
+        self.bins = Bins(self.min_sum, self.max_sum)
 
     def toss(self):
-        rolls = []
-
-        for _ in range(self.number_of_dice):
-            die = Dice()
-            rolls.append(die.roll())
-
+        rolls = self.dice.toss()
         result = sum(rolls)
         self.bins.increment_bin(result)
         return rolls, result
@@ -52,56 +49,53 @@ self.min_sum = number_of_dice
             self.toss()
 
     def print_results(self):
-        """Print the simulation results."""
         print('***')
-        print()
-        for sum_value in range(self.min_sum, self.max_sum + 1):
-        count = self.results.get_bin(sum_value)
-        percentage = count / self.number_of_tosses
-# Create histogram bar: asterisks = floor(percentage * 100)
-        histogram_bars = int((count / self.number_of_tosses) * 100)
-
-        print(f"{sum_value:2d} : {count:8d}: {percentage:.2f} {'*' * histogram_bars}")
         print(f'Simulation of {self.number_of_dice} dice tossed for {self.number_of_tosses} times.')
         print('***')
+        print()
+
+        for sum_value in range(self.min_sum, self.max_sum + 1):
+            count = self.bins.get_bin(sum_value)
+            percentage = count / self.number_of_tosses
+            histogram_bars = '*' * int(percentage * 100)
+            print(f'{sum_value:2d} : {count:8d}: {percentage:.2f} {histogram_bars}')
+
+
+class TestDice(unittest.TestCase):
+    def test_toss_returns_correct_number_of_rolls(self):
+        dice = Dice(2)
+        rolls = dice.toss()
+
+        self.assertEqual(len(rolls), 2)
+        self.assertTrue(all(1 <= roll <= 6 for roll in rolls))
+
+    def test_toss_and_sum_range(self):
+        dice = Dice(2)
+        total = dice.toss_and_sum()
+
+        self.assertTrue(2 <= total <= 12)
+
+
+class TestBins(unittest.TestCase):
+    def test_increment_bin(self):
+        results = Bins(2, 12)
+        results.increment_bin(10)
+
+        self.assertEqual(results.get_bin(10), 1)
+
+    def test_get_bin_out_of_range(self):
+        results = Bins(2, 12)
+
+        self.assertEqual(results.get_bin(1), 0)
+
 
 def main():
-        sim = Simulation(2, 10000)
-        sim.run_simulation()
-        sim.print_results()
-
-        open('roll_log.txt', 'a').close()
-
-        while True:
-            print('\nWelcome to Nickys Dice Game!')
-            print('Toss')
-            print('Check Roll Log')
-            print('Exit')
-            choice = input('Choose an option to start your game: ').strip().lower()
-
-            if choice == 'toss':
-                print('Tossing the dice...')
-                rolls, result = sim.toss()
-                print('You rolled: ' + ', '.join(str(roll) for roll in rolls))
-                append_to_log(result)
-                print(f'You rolled a total of: {result}')
-
-            elif choice == 'check roll log':
-                try:
-                    with open('roll_log.txt', 'r') as log_file:
-                        print('Roll Log:')
-                        for line in log_file:
-                            print(line.strip())
-                except FileNotFoundError:
-                    print('No roll log found yet.')
-
-            elif choice == 'exit':
-                print('Thank you for using Nickys Dice Game. Goodbye!')
-                break
-
-            else:
-                print('Please choose a valid option.')
+    sim = Simulation(2, 10000)
+    sim.run_simulation()
+    sim.print_results()
 
 
 if __name__ == '__main__':
     main()
+
+        
